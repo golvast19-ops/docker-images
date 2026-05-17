@@ -1,0 +1,28 @@
+FROM sucwangsr/janus-webrtc-gateway-docker:latest
+
+USER root
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    build-essential \
+    autoconf \
+    automake \
+    libtool \
+    pkg-config \
+    libgstreamer1.0-dev \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ln -sf /usr/local/include/janus/plugins/plugin.h /usr/local/include/janus/plugin.h \
+    && cp /usr/local/include/janus/*.h /usr/local/include/
+
+RUN git clone --depth 1 https://github.com/shakurocom/janus-plugin-rtmp.git /tmp/janus-plugin-rtmp \
+    && cd /tmp/janus-plugin-rtmp \
+    && ./autogen.sh \
+    && ./configure --prefix=/usr/local \
+    && make -j"$(nproc)" \
+    && make install \
+    && cp conf/janus.plugin.rtmp.cfg.sample /usr/local/etc/janus/janus.plugin.rtmp.cfg \
+    && rm -rf /tmp/janus-plugin-rtmp
